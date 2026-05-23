@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hobby-TI (하비티아이)</title>
+    <link href="https://fonts.googleapis.com/css2?family=NanumSquareRound:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #81C784;
+            --bg-color: #F7FBF7;
+            --white: #FFFFFF;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --alert-color: #E53935;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #e9ecef;
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        #app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 800px;
+            background-color: var(--white);
+            border-radius: 24px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+            overflow: hidden;
+            position: relative;
+        }
+        .screen {
+            display: none;
+            padding: 40px 24px;
+            height: 100%;
+            box-sizing: border-box;
+            overflow-y: auto;
+            background-color: var(--white);
+        }
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        h1.app-title { text-align: center; color: var(--primary-color); font-family: 'NanumSquareRound', sans-serif; font-size: 42px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+        h2 { text-align: left; color: var(--text-main); font-size: 22px; margin-bottom: 8px; margin-top: 0; }
+        p.subtitle { color: var(--text-sub); font-size: 14px; margin-bottom: 32px; line-height: 1.4; }
+        
+        .btn { display: block; width: 100%; padding: 16px; margin: 12px 0; background-color: var(--primary-color); color: var(--white); border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background-color 0.2s, transform 0.1s; }
+        .btn:hover { background-color: #43A047; }
+        .btn:active { transform: scale(0.98); }
+        .btn-outline { background-color: transparent; border: 2px solid var(--primary-color); color: var(--primary-color); }
+        
+        .question-block { margin-bottom: 30px; }
+        .question-title { font-weight: bold; font-size: 15px; color: var(--text-main); margin-bottom: 12px; display: block; line-height: 1.4; }
+        .required { color: var(--alert-color); }
+        .tag-container { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag-container input[type="radio"], .tag-container input[type="checkbox"] { display: none; }
+        .tag-label { display: inline-block; padding: 10px 16px; background-color: #F5F5F5; border: 1px solid #E0E0E0; border-radius: 20px; font-size: 13px; color: #555; cursor: pointer; transition: all 0.2s; }
+        .tag-container input[type="radio"]:checked + .tag-label, .tag-container input[type="checkbox"]:checked + .tag-label { background-color: #E8F5E9; border-color: var(--primary-color); color: #2E7D32; font-weight: bold; }
+        input[type="text"], input[type="date"], textarea, select { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 14px; background-color: #FAFAFA; font-family: inherit; }
+        textarea { resize: none; height: 100px; }
+
+        .result-card { background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%); padding: 24px; border-radius: 16px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .result-card h3 { margin: 0 0 8px 0; color: #2E7D32; font-size: 20px; }
+        .map-placeholder { width: 100%; height: 180px; background-color: #F5F5F5; display: flex; justify-content: center; align-items: center; border-radius: 16px; margin: 16px 0; color: #9E9E9E; border: 2px dashed #E0E0E0; text-align: center; }
+        .review-box { background-color: #FAFAFA; padding: 16px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #EEEEEE; }
+        
+        .log-box { background-color: #FAFAFA; border: 1px solid #EEEEEE; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+        .saved-log-item { background-color: #E8F5E9; border-left: 4px solid var(--primary-color); padding: 14px; margin-bottom: 12px; border-radius: 8px; text-align: left; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .log-date-header { font-weight: bold; font-size: 12px; color: #2E7D32; margin-bottom: 8px; }
+        .log-content-text { font-size: 14px; color: var(--text-main); white-space: pre-wrap; line-height: 1.5; }
+
+        #fake-door-modal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 100; justify-content: center; align-items: center; }
+        .modal-content { background: var(--white); padding: 30px 24px; border-radius: 20px; width: 85%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); box-sizing: border-box; }
+        .modal-content h3 { color: var(--primary-color); margin-top: 0; font-size: 20px; }
+        .modal-content p { font-size: 14px; color: var(--text-main); line-height: 1.5; margin-bottom: 20px; }
+        .click-count-text { font-size: 13px; color: #999; margin-top: 20px; font-weight: bold; background-color: #F5F5F5; padding: 8px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    
+    <!-- 페이크 도어 모달 -->
+    <div id="fake-door-modal">
+        <div class="modal-content">
+            <h3>🚀 서비스 오픈 준비 중</h3>
+            <p>현재 열심히 정식 서비스를 준비하고 있습니다.<br>이메일을 남겨주시면 정식 오픈 시 <strong>30% 할인 쿠폰</strong>을 발급해 드립니다!</p>
+            <input type="text" id="user-email" placeholder="이메일 주소를 입력해주세요" style="margin-bottom: 16px;">
+            <button class="btn" onclick="submitEmail()">할인 쿠폰 신청하기</button>
+            <button class="btn btn-outline" style="padding: 12px; font-size: 14px;" onclick="closeFakeDoor()">닫기</button>
+            <div id="click-count-display" class="click-count-text">현재 '시작하기' 누적 클릭 수: 0회</div>
+        </div>
+    </div>
+
+    <!-- 1. 시작 화면 -->
+    <div id="screen-start" class="screen active">
+        <div style="margin-top: 50%; text-align: center;">
+            <h1 class="app-title">Hobby-TI</h1>
+            <p style="color: var(--text-sub); font-size: 16px;">나의 성향에 딱 맞는 취미 진단</p>
+            <div style="margin-top: 80px;">
+                <button class="btn" onclick="navigate('screen-survey')">시작하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 심층 설문조사 화면 -->
+    <div id="screen-survey" class="screen">
+        <h2>취미 성향 진단</h2>
+        <p class="subtitle">나에게 딱 맞는 취미를 찾기 위해 아래 설문을 진행해 주세요.</p>
+        
+        <form id="survey-form" onsubmit="event.preventDefault(); calculateHobby();">
+            <div class="question-block">
+                <span class="question-title">1. 성별을 선택해주세요 <span class="required">*</span></span>
+                <div class="tag-container">
+                    <input type="radio" name="q1" id="q1-m" required><label class="tag-label" for="q1-m">남성</label>
+                    <input type="radio" name="q1" id="q1-f"><label class="tag-label" for="q1-f">여성</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">2. 연령대를 선택해주세요 <span class="required">*</span></span>
+                <div class="tag-container">
+                    <input type="radio" name="q2" id="q2-10" required><label class="tag-label" for="q2-10">10대</label>
+                    <input type="radio" name="q2" id="q2-20"><label class="tag-label" for="q2-20">20대</label>
+                    <input type="radio" name="q2" id="q2-30"><label class="tag-label" for="q2-30">30대</label>
+                    <input type="radio" name="q2" id="q2-40"><label class="tag-label" for="q2-40">40대</label>
+                    <input type="radio" name="q2" id="q2-50"><label class="tag-label" for="q2-50">50대</label>
+                    <input type="radio" name="q2" id="q2-60"><label class="tag-label" for="q2-60">60대 이상</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">3. 관심 있는 취미 분야를 모두 선택해주세요 <span class="required">*</span></span>
+                <div class="tag-container">
+                    <input type="checkbox" id="q3-1"><label class="tag-label" for="q3-1">운동/스포츠</label>
+                    <input type="checkbox" id="q3-2"><label class="tag-label" for="q3-2">음악/악기</label>
+                    <input type="checkbox" id="q3-3"><label class="tag-label" for="q3-3">미술/공예</label>
+                    <input type="checkbox" id="q3-4"><label class="tag-label" for="q3-4">요리/베이킹</label>
+                    <input type="checkbox" id="q3-5"><label class="tag-label" for="q3-5">독서/글쓰기</label>
+                    <input type="checkbox" id="q3-6"><label class="tag-label" for="q3-6">게임/e스포츠</label>
+                    <input type="checkbox" id="q3-7"><label class="tag-label" for="q3-7">여행/캠핑</label>
+                    <input type="checkbox" id="q3-8"><label class="tag-label" for="q3-8">원예/반려식물</label>
+                    <input type="checkbox" id="q3-9"><label class="tag-label" for="q3-9">사진/영상</label>
+                    <input type="checkbox" id="q3-10"><label class="tag-label" for="q3-10">댄스/무용</label>
+                    <input type="checkbox" id="q3-11"><label class="tag-label" for="q3-11">외국어/학습</label>
+                    <input type="checkbox" id="q3-12"><label class="tag-label" for="q3-12">봉사활동</label>
+                    <input type="checkbox" id="q3-13"><label class="tag-label" for="q3-13">수집/컬렉션</label>
+                    <input type="checkbox" id="q3-14"><label class="tag-label" for="q3-14">명상/요가</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">4. 일주일에 취미 활동에 투자할 수 있는 시간은 얼마나 되나요? <span class="required">*</span></span>
+                <div class="tag-container">
+                    <input type="radio" name="q4" id="q4-1" required><label class="tag-label" for="q4-1">1시간 미만</label>
+                    <input type="radio" name="q4" id="q4-2"><label class="tag-label" for="q4-2">1-3시간</label>
+                    <input type="radio" name="q4" id="q4-3"><label class="tag-label" for="q4-3">3-5시간</label>
+                    <input type="radio" name="q4" id="q4-4"><label class="tag-label" for="q4-4">5-10시간</label>
+                    <input type="radio" name="q4" id="q4-5"><label class="tag-label" for="q4-5">10시간 이상</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">5. 취미 활동에 월별로 투자 가능한 예산은 얼마인가요?</span>
+                <div class="tag-container">
+                    <input type="radio" name="q5" id="q5-1"><label class="tag-label" for="q5-1">무료 활동만</label>
+                    <input type="radio" name="q5" id="q5-2"><label class="tag-label" for="q5-2">월 3만원 미만</label>
+                    <input type="radio" name="q5" id="q5-3"><label class="tag-label" for="q5-3">월 3-5만원</label>
+                    <input type="radio" name="q5" id="q5-4"><label class="tag-label" for="q5-4">월 5-10만원</label>
+                    <input type="radio" name="q5" id="q5-5"><label class="tag-label" for="q5-5">월 10만원 이상</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">6. 선호하는 활동 스타일을 모두 선택해주세요 <span class="required">*</span></span>
+                <div class="tag-container">
+                    <input type="checkbox" id="q6-1"><label class="tag-label" for="q6-1">혼자 하는 활동</label>
+                    <input type="checkbox" id="q6-2"><label class="tag-label" for="q6-2">함께 하는 활동</label>
+                    <input type="checkbox" id="q6-3"><label class="tag-label" for="q6-3">실내 활동</label>
+                    <input type="checkbox" id="q6-4"><label class="tag-label" for="q6-4">야외 활동</label>
+                    <input type="checkbox" id="q6-5"><label class="tag-label" for="q6-5">정적인 활동</label>
+                    <input type="checkbox" id="q6-6" value="dynamic"><label class="tag-label" for="q6-6">동적인 활동</label>
+                    <input type="checkbox" id="q6-7" value="creative"><label class="tag-label" for="q6-7">창작/생산적 활동</label>
+                    <input type="checkbox" id="q6-8"><label class="tag-label" for="q6-8">감상/소비적 활동</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">7. 취미를 통해 얻고 싶은 것은 무엇인가요? <span class="required">*</span></span>
+                <div class="tag-container">
+                    <input type="checkbox" id="q7-1"><label class="tag-label" for="q7-1">스트레스 해소</label>
+                    <input type="checkbox" id="q7-2"><label class="tag-label" for="q7-2">새로운 사람 만나기</label>
+                    <input type="checkbox" id="q7-3"><label class="tag-label" for="q7-3">자기계발/성장</label>
+                    <input type="checkbox" id="q7-4"><label class="tag-label" for="q7-4">건강 증진</label>
+                    <input type="checkbox" id="q7-5"><label class="tag-label" for="q7-5">창작의 즐거움</label>
+                    <input type="checkbox" id="q7-6"><label class="tag-label" for="q7-6">일상의 활력</label>
+                    <input type="checkbox" id="q7-7"><label class="tag-label" for="q7-7">전문 기술 습득</label>
+                </div>
+            </div>
+
+            <div class="question-block">
+                <span class="question-title">8. 과거에 시도했다가 그만둔 취미가 있다면 알려주세요 (없으면 '없음')</span>
+                <input type="text" placeholder="답변을 입력해주세요.">
+            </div>
+
+            <button type="submit" class="btn">맞춤 취미 진단받기</button>
+        </form>
+    </div>
+
+    <!-- 3. 취미 매칭 결과 화면 -->
+    <div id="screen-match" class="screen">
+        <h2>맞춤 취미 진단 결과</h2>
+        <div class="result-card">
+            <h3 id="result-title">🎨 아크릴 풍경화 그리기</h3>
+            <p id="result-desc" style="font-size: 14px; color: var(--text-main); font-weight: normal; margin-top: 8px;">
+                심리적 안정과 힐링을 줄 수 있는 취미입니다.
+            </p>
+        </div>
+
+        <h3 style="font-size: 16px; margin-top: 24px;">📍 근처 추천 활동 장소</h3>
+        <div class="map-placeholder">
+            [지도 API 연동 영역]<br>사용자 인근 장소 표시
+        </div>
+        
+        <div style="margin-bottom: 24px;">
+            <p id="loc-name" style="font-size: 15px; font-weight: bold; margin: 0 0 4px 0;">취미미술 화실</p>
+            <p id="loc-desc" style="font-size: 13px; color: var(--text-sub); margin: 0;">앱 인증 시 10% 할인 | 원데이 클래스 운영</p>
+        </div>
+        
+        <button class="btn btn-outline" style="margin-bottom: 8px;" onclick="navigate('screen-community')">이 취미 소모임 후기 보기</button>
+        
+        <button class="btn" style="background-color: #2196F3; margin-bottom: 6px;" onclick="openFakeDoor()">이 취미 시작하기</button>
+        <p style="font-size: 13px; color: var(--alert-color); text-align: center; margin-top: 0; margin-bottom: 12px; font-weight: 800;">
+            * 지금 시작하면 최대 30% 할인!
+        </p>
+
+        <button class="btn" style="background-color: #EEEEEE; color: #333;" onclick="navigate('screen-survey')">다시 진단받기</button>
+    </div>
+
+    <!-- 3-1. 소모임 커뮤니티 화면 -->
+    <div id="screen-community" class="screen">
+        <h2><span id="community-hobby-name">아크릴 풍경화</span> 소모임</h2>
+        <p class="subtitle">같은 취미를 매칭받은 분들의 공유 공간입니다.</p>
+
+        <button class="btn" style="margin-bottom: 20px; padding: 12px; font-size: 14px;" onclick="alert('게시글 작성 에디터 창이 열립니다.')">📝 새 후기 게시글 올리기</button>
+
+        <div class="review-box">
+            <p style="margin: 0 0 8px 0; font-weight: bold; font-size: 14px; color: var(--primary-color);">익명1 (20대)</p>
+            <p style="margin: 0; font-size: 14px; color: var(--text-main); line-height: 1.5;">오늘 처음 참여해봤는데, 오로지 이 활동에만 집중하다 보니 잡생각이 싹 사라져서 정신건강에 큰 도움이 된 것 같아요!</p>
+        </div>
+
+        <button class="btn btn-outline" style="margin-top: 30px;" onclick="navigate('screen-match')">결과 화면으로 돌아가기</button>
+    </div>
+
+    <!-- 4. 취미 활동 기록일지 화면 -->
+    <div id="screen-record" class="screen">
+        <h2>나의 취미 기록일지 ✨</h2>
+        <p class="subtitle">활동 내역을 꾸준히 남기며 변화를 체감해보세요.</p>
+
+        <div id="log-history-container"></div>
+
+        <div class="log-box">
+            <label style="font-weight: bold; font-size: 14px; color: var(--text-main); margin-bottom: 8px; display: block;">새로운 기록 남기기</label>
+            <input type="date" id="log-date" style="margin-bottom: 12px;">
+            <textarea id="log-text" placeholder="오늘 어떤 활동을 했는지 자유롭게 일지를 남겨주세요!"></textarea>
+            <button class="btn" style="padding: 12px; font-size: 14px; margin-bottom: 0;" onclick="saveLog()">내 일지에 기록 추가하기</button>
+        </div>
+
+        <hr style="border: 0; border-top: 1px dashed #ddd; margin: 30px 0;">
+        <button class="btn btn-outline" style="border-color: #FF9800; color: #FF9800;" onclick="navigate('screen-survey-end')">만족도 평가하기</button>
+    </div>
+
+    <!-- 5. 활동 완료 후 평가 설문 -->
+    <div id="screen-survey-end" class="screen">
+        <h2>취미 활동 평가</h2>
+        <p class="subtitle">이번 취미 활동이 마음에 드셨나요?</p>
+
+        <div class="question-block" style="margin-top: 30px;">
+            <span class="question-title">전반적인 만족도를 평가해주세요.</span>
+            <select style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #ddd;">
+                <option>⭐⭐⭐⭐⭐ (매우 만족)</option>
+                <option>⭐⭐⭐⭐ (만족)</option>
+                <option>⭐⭐⭐ (보통)</option>
+                <option>⭐⭐ (불만족)</option>
+                <option>⭐ (매우 불만족)</option>
+            </select>
+        </div>
+
+        <div class="question-block">
+            <span class="question-title">다음 활동 계획은 어떻게 되시나요?</span>
+            <select id="next-plan" style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #ddd;">
+                <option value="continue">이 취미를 계속 이어서 할래요.</option>
+                <option value="new">다른 새로운 취미를 진단받고 싶어요.</option>
+            </select>
+        </div>
+        
+        <div style="margin-top: 40px;">
+            <button class="btn" onclick="submitEvaluation()">평가 제출하기</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // [데이터 초기화] 취미 기록일지 로그 및 클릭 수 리셋
+    localStorage.setItem('hobbyUserLogs', JSON.stringify([]));
+    localStorage.setItem('hobbyAppClickCount', 0);
+
+    let hobbyLogs = [];
+    let clickCount = 0;
+
+    function initRecordScreen() {
+        const today = new Date().toISOString().substring(0, 10);
+        document.getElementById('log-date').value = today;
+        renderLogs();
+    }
+
+    function renderLogs() {
+        const container = document.getElementById('log-history-container');
+        container.innerHTML = ''; 
+
+        [...hobbyLogs].reverse().forEach(log => {
+            const logDiv = document.createElement('div');
+            logDiv.className = 'saved-log-item';
+            logDiv.innerHTML = `
+                <div class="log-date-header">📅 ${log.date}</div>
+                <div class="log-content-text">${log.text}</div>
+            `;
+            container.appendChild(logDiv);
+        });
+    }
+
+    function saveLog() {
+        const dateInput = document.getElementById('log-date').value;
+        const textInput = document.getElementById('log-text').value;
+
+        if (!dateInput || !textInput.trim()) {
+            alert('날짜와 활동 내용을 모두 입력해주세요.');
+            return;
+        }
+
+        hobbyLogs.push({ date: dateInput, text: textInput });
+        localStorage.setItem('hobbyUserLogs', JSON.stringify(hobbyLogs));
+
+        document.getElementById('log-text').value = '';
+        renderLogs();
+        alert('기록이 성공적으로 추가되었습니다!');
+    }
+
+    function navigate(targetScreenId) {
+        const screens = document.querySelectorAll('.screen');
+        screens.forEach(screen => screen.classList.remove('active'));
+        document.getElementById(targetScreenId).classList.add('active');
+
+        if(targetScreenId === 'screen-record') {
+            initRecordScreen();
+        }
+    }
+
+    function calculateHobby() {
+        const isDynamic = document.getElementById('q6-6').checked; 
+        const isCreative = document.getElementById('q6-7').checked; 
+        
+        let hobbyTitle = "🎨 아크릴 풍경화 그리기";
+        let hobbyDesc = "차분한 힐링을 원하시는 성향에 맞추어, 심리적 안정과 잡념 제거에 탁월한 정적인 취미입니다.";
+        let locName = "취미미술 화실";
+        let locDesc = "앱 인증 시 10% 할인 | 소그룹 원데이 클래스";
+        let commName = "아크릴 풍경화";
+
+        if (isDynamic) {
+            hobbyTitle = "🏊 실내 수영";
+            hobbyDesc = "신체적 에너지를 발산하고 일상의 활력을 되찾고 싶은 성향에 완벽한 취미입니다.";
+            locName = "실내수영장";
+            locDesc = "앱 인증 시 일일권 15% 할인 | 자유수영 레인";
+            commName = "실내 수영";
+        } else if (isCreative) {
+            hobbyTitle = "🧁 비건 베이킹 클래스";
+            hobbyDesc = "스스로 무언가를 만들어내며 긍정적인 성취감과 감각적 만족을 얻을 수 있는 취미입니다.";
+            locName = "베이킹 스튜디오";
+            locDesc = "앱 인증 시 클래스 10% 할인 | 초보자 환영";
+            commName = "비건 베이킹";
+        }
+
+        document.getElementById('result-title').innerText = hobbyTitle;
+        document.getElementById('result-desc').innerText = hobbyDesc;
+        document.getElementById('loc-name').innerText = locName;
+        document.getElementById('loc-desc').innerText = locDesc;
+        document.getElementById('community-hobby-name').innerText = commName;
+
+        navigate('screen-match');
+    }
+
+    function openFakeDoor() {
+        clickCount++;
+        localStorage.setItem('hobbyAppClickCount', clickCount);
+        document.getElementById('click-count-display').innerText = `현재 '시작하기' 누적 클릭 수: ${clickCount}회`;
+        document.getElementById('fake-door-modal').style.display = 'flex';
+    }
+
+    function closeFakeDoor() {
+        document.getElementById('fake-door-modal').style.display = 'none';
+        navigate('screen-record');
+    }
+
+    function submitEmail() {
+        alert('신청이 완료되었습니다!');
+        closeFakeDoor();
+    }
+
+    function submitEvaluation() {
+        const plan = document.getElementById('next-plan').value;
+        if (plan === 'continue') {
+            alert('평가가 완료되었습니다.');
+            navigate('screen-record');
+        } else {
+            alert('새로운 맞춤 취미를 찾기 위해 진단 화면으로 이동합니다.');
+            document.getElementById('survey-form').reset();
+            navigate('screen-survey');
+        }
+    }
+</script>
+</body>
+</html>
